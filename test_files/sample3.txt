@@ -1,0 +1,2 @@
+File Integrity Verification System sample file 3.
+Delete this file during the lab to demonstrate a missing file.
