@@ -1,0 +1,3 @@
+Integrix practice lab file
+Role: delete this file after creating the baseline.
+Expected result after verification: DELETED

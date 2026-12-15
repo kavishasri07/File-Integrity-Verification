@@ -1,0 +1,3 @@
+Integrix practice lab file
+Role: copy this file into files_to_monitor after creating the baseline.
+Expected result for the copy: NEW

@@ -1,0 +1,3 @@
+Integrix practice lab file
+Role: leave this file unchanged after creating the baseline.
+Expected result after verification: INTACT
