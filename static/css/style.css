@@ -144,5 +144,9 @@ footer{background:transparent;color:#71695f;border-color:#e8e1d5}
 
 .hash-status{min-height:1.55em;margin:10px 0;color:#526563}.hash-status.error{color:#8e4941;font-weight:600}[aria-busy='true']{cursor:progress}
 
-/* Keep the sticky navbar flush with the viewport so scrolled content cannot peek above it. */
-.sidebar{top:0}
+/* Keep the sticky navbar at its inset and mask the strip above it while scrolling. */
+:root{--sticky-offset:14px}
+.sidebar{top:var(--sticky-offset)}
+body::before{content:"";position:fixed;z-index:19;inset:0 0 auto;height:var(--sticky-offset);background:#dfe4e5;pointer-events:none}
+@media(max-width:850px){:root{--sticky-offset:8px}}
+@media(max-width:600px){:root{--sticky-offset:6px}}
