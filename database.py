@@ -81,6 +81,8 @@ def connect():
         import psycopg
 
         def row_factory(cursor):
+            if cursor.description is None:
+                return lambda values: values
             columns = [d.name for d in cursor.description]
             return lambda values: CompatRow(values, columns)
 
