@@ -141,3 +141,5 @@ footer{background:transparent;color:#71695f;border-color:#e8e1d5}
 
 /* Keyboard access and reduced-motion support */
 .skip-link{position:fixed;left:14px;top:10px;z-index:1000;padding:10px 14px;border-radius:10px;background:#fff;color:#15201e;transform:translateY(-160%)}.skip-link:focus{transform:translateY(0)}:focus-visible{outline:3px solid #326f67!important;outline-offset:3px}button:disabled{cursor:wait;opacity:.7}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+.hash-status{min-height:1.55em;margin:10px 0;color:#526563}.hash-status.error{color:#8e4941;font-weight:600}[aria-busy='true']{cursor:progress}

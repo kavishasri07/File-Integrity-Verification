@@ -28,21 +28,28 @@ document.addEventListener('submit', async (event) => {
   const file = form.querySelector('input[type=file]').files[0];
   const expected = form.querySelector('[name=expected_hash]').value.trim().toLowerCase();
   if (!file) return;
+  result.hidden = true;
+  status.classList.remove('error');
   if (expected && !/^[a-f0-9]{64}$/.test(expected)) {
+    status.classList.add('error');
     status.textContent = 'The expected SHA-256 must contain exactly 64 hexadecimal characters.';
     return;
   }
   if (!window.crypto?.subtle) {
+    status.classList.add('error');
     status.textContent = 'Secure browser hashing is unavailable. Open Integrix over HTTPS or use the local app.';
     return;
   }
   if (file.size > 100 * 1024 * 1024) {
+    status.classList.add('error');
     status.textContent = 'This browser check supports files up to 100 MB. Use the local app for larger files.';
     return;
   }
 
   status.textContent = 'Calculating SHA-256 in your browser…';
-  form.querySelector('button[type=submit]').disabled = true;
+  const submitButton = form.querySelector('button[type=submit]');
+  form.setAttribute('aria-busy', 'true');
+  submitButton.disabled = true;
   try {
     const bytes = await file.arrayBuffer();
     const hashBuffer = await window.crypto.subtle.digest('SHA-256', bytes);
@@ -60,9 +67,16 @@ document.addEventListener('submit', async (event) => {
     expectedRow.hidden = !expected;
     if (expected) expectedRow.querySelector('.hash').textContent = expected;
     status.textContent = 'Checked in your browser. The file contents were not uploaded.';
+    result.focus({ preventScroll: true });
+    result.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'center',
+    });
   } catch (error) {
+    status.classList.add('error');
     status.textContent = 'Could not calculate this file’s SHA-256. Try another file.';
   } finally {
-    form.querySelector('button[type=submit]').disabled = false;
+    form.removeAttribute('aria-busy');
+    submitButton.disabled = false;
   }
 });

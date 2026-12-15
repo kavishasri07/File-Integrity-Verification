@@ -8,11 +8,12 @@
   <form method="post" enctype="multipart/form-data" data-local-hash-check>{% include "_csrf_field.html" %}
     <label for="file-to-check">File to check<input id="file-to-check" type="file" name="file" aria-describedby="file-check-help" required></label>
     <label for="expected-sha256">Expected SHA-256 <span class="muted">(optional)</span><input id="expected-sha256" name="expected_hash" maxlength="64" pattern="[A-Fa-f0-9]{64}" placeholder="Paste a trusted 64-character hash"></label>
+    <p class="hash-status" data-hash-status role="status" aria-live="polite" aria-atomic="true"></p>
     <button class="button" type="submit">Calculate SHA-256</button>
   </form>
   {% if disabled %}<p class="small muted">The file is checked inside your browser. Its contents stay on your device and are not uploaded. The hash is shown to you and is not saved to your account.</p>{% else %}<p class="small muted">The file is checked locally for this request and is not added to monitoring or retained by Integrix. SHA-256 checks whether bytes match; it is not a malware scan.</p>{% endif %}
-  <p id="file-check-help" class="small muted">Choose a file up to 100 MB. The browser hashes it locally without uploading its contents.</p><p class="small muted" data-hash-status aria-live="polite" aria-atomic="true"></p>
+  <p id="file-check-help" class="small muted">Choose a file up to 100 MB. The browser hashes it locally without uploading its contents.</p>
 </section>
-<section class="panel" data-hash-result hidden><div class="session-head"><h2>Check result</h2><span class="badge" data-hash-comparison hidden></span></div><p><strong data-hash-filename></strong> · <span data-hash-size></span> bytes</p><p class="muted">SHA-256</p><p class="hash result-hash" data-hash-digest></p><p class="small muted" data-hash-expected hidden>Expected: <span class="hash"></span></p></section>
+<section class="panel" data-hash-result tabindex="-1" aria-label="File check result" hidden><div class="session-head"><h2>Check result</h2><span class="badge" data-hash-comparison hidden></span></div><p><strong data-hash-filename></strong> · <span data-hash-size></span> bytes</p><p class="muted">SHA-256</p><p class="hash result-hash" data-hash-digest></p><p class="small muted" data-hash-expected hidden>Expected: <span class="hash"></span></p></section>
 {% if result %}<section class="panel"><div class="session-head"><h2>Check result</h2>{% if result.comparison %}<span class="badge {% if result.comparison=='MISMATCH' %}modified{% endif %}">{{ result.comparison }}</span>{% endif %}</div><p><strong>{{ result.filename }}</strong> · {{ result.size }} bytes</p><p class="muted">SHA-256</p><p class="hash result-hash">{{ result.sha256 }}</p>{% if result.expected %}<p class="small muted">Expected: <span class="hash">{{ result.expected }}</span></p>{% endif %}</section>{% endif %}
 {% endblock %}
