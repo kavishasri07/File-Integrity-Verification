@@ -1,87 +1,79 @@
 # Integrix
 
-A local Flask application for a cybersecurity lab practical. It records SHA-256 file hashes in SQLite, creates preserved baselines, compares later file contents, documents expected or unexpected changes, retains verification history, and exports CSV/TXT reports. It runs on Windows 10/11 and uses no cloud services.
+**Detect. Verify. Secure.**
 
-## Requirements
+Integrix checks file integrity with SHA-256 baselines, records verification history, documents file changes, and exports CSV or TXT reports.
 
-- Python 3.11 or newer
-- Windows 10/11 (also works on other platforms)
+**Hosted site:** [integrix-system.vercel.app](https://integrix-system.vercel.app)
+**GitHub:** [kavishasri07/File-Integrity-Verification](https://github.com/kavishasri07/File-Integrity-Verification)
 
-## Install and run on Windows
+## Choose how to use Integrix
 
-1. Open PowerShell in this project directory and create a virtual environment:
+### Run locally to monitor files on your computer
+
+The local Flask app can read files and folders available to the computer running it. It stores its data in `database/integrity.db` using SQLite.
+
+Requirements: Python 3.11 or newer.
+
+1. Open PowerShell in the project directory.
+2. Create and activate a virtual environment:
 
    ```powershell
    python -m venv venv
-   ```
-
-2. Activate it:
-
-   ```powershell
    venv\Scripts\activate
    ```
 
-3. Install dependencies:
+3. Install dependencies and start the app:
 
    ```powershell
    pip install -r requirements.txt
-   ```
-
-4. Start the local application:
-
-   ```powershell
    python app.py
    ```
 
-5. Open [http://127.0.0.1:5000](http://127.0.0.1:5000).
+4. Open [http://127.0.0.1:5000](http://127.0.0.1:5000), create an account, and sign in.
+5. Add a file or folder under **Monitored Files**, create a baseline, then run **Verify Integrity**.
 
-The app binds only to `127.0.0.1`. On first start, choose Sign up and enter your email, first name, second name, and password; subsequent visits require your email and password. Passwords are stored as one-way hashes in SQLite. The first start initializes `database/integrity.db` automatically. Select local file or folder paths in **Monitored Files**, create a baseline, then run verification. Folder scans recurse and skip symbolic links.
+The local app binds to `127.0.0.1`. On first start, it initializes the SQLite database automatically. Passwords are stored as one-way hashes.
 
-## Demonstration workflow
+### Use the hosted site
 
-1. Add `test_files` as a folder target and create a baseline.
-2. Verify once without editing files: unchanged files should be `INTACT`.
-3. Edit a sample file and verify: it should be `MODIFIED`.
-4. Document it as Expected or Unexpected with a reason in **Change Documentation**.
-5. Delete a sample file and add a new one within the monitored folder, then verify: results should include `DELETED` and `NEW`.
-6. Open **Verification History** and export CSV/TXT under **Reports**.
+The hosted Flask app uses a free Neon PostgreSQL database connected through Vercel. Account details and monitoring records—such as target paths, baseline hashes, change notes, and verification history—are stored in that database. File contents are not stored there.
 
-The included sample files are ordinary text. Never use a folder containing files you do not intend to monitor. The application reads files but does not modify or execute them. Removing a target removes only the monitoring selection.
+Vercel SSO protection is currently enabled, so visitors must have access to the Vercel team before they can reach Integrix’s own login page. The hosted app cannot read files on your personal computer. Use the local app for ongoing monitoring of files on your computer.
 
-## Design notes
+## Check one file
 
-- SHA-256 is calculated with `hashlib.sha256()` and 8,192-byte reads, including for empty and large files.
-- Database access uses SQLite parameterized statements and foreign keys.
-- Baselines are append-only snapshots. Replacing the active baseline requires checking the confirmation box; prior baseline and verification records remain available.
-- A new file means a file under a selected monitoring target that was absent from the active baseline.
-- A hash mismatch establishes that contents differ. It does not establish malicious intent.
-- Reports are generated from saved session results and saved change documentation.
+**Quick File Check** calculates a SHA-256 digest for a selected file and can compare it with an optional trusted digest. On the hosted site, the browser calculates the hash locally: file contents are not uploaded, and the result is not saved to your account. The browser check supports files up to 100 MB. The local app can also perform this one-time check.
+
+A SHA-256 comparison checks whether bytes match. It is not a malware scan and does not determine whether a change was malicious.
+
+## Monitoring workflow
+
+1. Add a file or folder as a monitoring target.
+2. Create a baseline to save its current SHA-256 digests.
+3. Verify integrity later to compare current files with the baseline.
+4. Document expected or unexpected changes with a reason.
+5. Review **Verification History** and export reports from **Reports**.
+
+Folder scans recurse and skip symbolic links. Files are read in 8,192-byte chunks. Baselines are preserved snapshots; replacing the active baseline does not remove earlier verification records. Removing a target removes only the monitoring selection.
+
+Possible verification results include `INTACT`, `MODIFIED`, `DELETED`, and `NEW`. A mismatch means contents differ from the baseline; it does not establish malicious intent.
+
+## Project modules
+
+- `app.py`: Flask routes, authentication, and application actions
+- `hashing.py`: chunked SHA-256 implementation
+- `file_monitor.py`: target validation and safe recursive scanning
+- `integrity_checker.py`: baseline snapshots and verification results
+- `database.py`: SQLite for local use and PostgreSQL for hosted use
+- `report_generator.py`: CSV and TXT exports
+- `templates/`, `static/`: Jinja pages, styles, and browser-side interactions
 
 ## Troubleshooting
 
 - **`python` is not recognized:** install Python 3.11+ and enable the Python PATH option, then reopen PowerShell.
-- **Activation is blocked:** in the current PowerShell session, use `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`, then activate `venv\Scripts\activate`.
-- **Port 5000 is occupied:** close the other local service using that port, or change the port in the final `app.run()` line in `app.py` and use that address in the browser.
-- **Permission denied:** choose files that your Windows account can read. Verification stops with a clear error if it cannot read a selected file.
-- **A new or deleted file is not detected:** it must be inside a currently selected file/folder monitoring target. Recheck **Monitored Files** and run verification again.
-- **Start over:** stop the app, back up `database/integrity.db`, and remove it only if you intend to erase all baseline, documentation, and verification history. It is recreated at next startup.
-
-## Verification checks
-
-Run the included local integration checks with:
-
-```powershell
-python -m unittest -v
-```
-
-The checks exercise intact, modified, deleted, and new results; expected and unexpected change notes; the history and report routes; CSV/TXT contents; and correct hashes for empty and multi-chunk files. Symlink rejection is also checked when Windows permits symlink creation for the current account.
-
-## Project modules
-
-- `app.py`: local Flask pages and actions
-- `hashing.py`: chunked SHA-256 implementation
-- `file_monitor.py`: target validation and safe recursive scanning
-- `integrity_checker.py`: baseline snapshots and four-status verification
-- `database.py`: schema and SQLite connection management
-- `report_generator.py`: CSV and TXT exports
-- `templates/`, `static/`: Jinja pages, CSS, and small confirmation script
+- **PowerShell blocks activation:** run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in the current session, then activate `venv\Scripts\activate`.
+- **Flask is missing:** activate the virtual environment and run `pip install -r requirements.txt`.
+- **Port 5000 is occupied:** close the other service using that port, or change the port in the final `app.run()` line in `app.py`.
+- **A file is not detected:** ensure it is within an active monitoring target and run verification again.
+- **Access is denied:** choose files your Windows account can read.
