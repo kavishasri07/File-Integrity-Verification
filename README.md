@@ -69,6 +69,15 @@ Possible verification results include `INTACT`, `MODIFIED`, `DELETED`, and `NEW`
 - `report_generator.py`: CSV and TXT exports
 - `templates/`, `static/`: Jinja pages, styles, and browser-side interactions
 
+## Security
+
+- Passwords are stored as one-way hashes. New hosted accounts require a password of at least 12 characters.
+- State-changing forms use CSRF tokens. Login and signup attempts are rate limited, and login errors do not reveal whether an email exists.
+- Session cookies are HTTP-only, use SameSite=Lax, and use Secure over HTTPS. Sessions expire after 8 hours.
+- Monitoring records are isolated by account. The hosted database stores account and integrity metadata, not file contents.
+- The app sends restrictive browser security headers and protects CSV exports from spreadsheet formula injection.
+- Local use creates a random secret key outside the project folder. Hosted use requires `SECRET_KEY` to be configured in Vercel.
+- Vercel SSO protection is enabled for the hosted deployment.
 ## Troubleshooting
 
 - **`python` is not recognized:** install Python 3.11+ and enable the Python PATH option, then reopen PowerShell.
