@@ -24,7 +24,9 @@ def init_db():
     with connect() as db:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at TEXT NOT NULL
+            id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE,
+            email TEXT, first_name TEXT, second_name TEXT,
+            password_hash TEXT NOT NULL, created_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS baselines (
             id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL,
@@ -60,3 +62,9 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_results_session ON verification_results(session_id);
         CREATE INDEX IF NOT EXISTS idx_baseline_files_baseline ON baseline_files(baseline_id);
         """)
+        # Add account profile fields without removing accounts from earlier releases.
+        user_columns = {row[1] for row in db.execute("PRAGMA table_info(users)")}
+        for column in ("email", "first_name", "second_name"):
+            if column not in user_columns:
+                db.execute(f"ALTER TABLE users ADD COLUMN {column} TEXT")
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL")

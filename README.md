@@ -35,7 +35,7 @@ A local Flask application for a cybersecurity lab practical. It records SHA-256 
 
 5. Open [http://127.0.0.1:5000](http://127.0.0.1:5000).
 
-The app binds only to `127.0.0.1`. On first start, create your account at the setup page; subsequent visits require that username and password. Passwords are stored as one-way hashes in SQLite. The first start initializes `database/integrity.db` automatically. Select local file or folder paths in **Monitored Files**, create a baseline, then run verification. Folder scans recurse and skip symbolic links.
+The app binds only to `127.0.0.1`. On first start, choose Sign up and enter your email, first name, second name, and password; subsequent visits require your email and password. Passwords are stored as one-way hashes in SQLite. The first start initializes `database/integrity.db` automatically. Select local file or folder paths in **Monitored Files**, create a baseline, then run verification. Folder scans recurse and skip symbolic links.
 
 ## Demonstration workflow
 

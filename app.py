@@ -1,8 +1,9 @@
 import csv
 import io
 from datetime import datetime
+import re
 
-from flask import Flask, Response, flash, redirect, render_template, request, session, url_for
+from flask import Flask, Response, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from config import SECRET_KEY
@@ -18,6 +19,7 @@ init_db()
 
 @app.before_request
 def require_login():
+    g.logged_in = "user_id" in session
     if request.endpoint in ("welcome", "login", "setup", "signup", "static"):
         return None
     with connect() as db:
@@ -48,23 +50,25 @@ def signup():
     if "user_id" in session:
         return redirect(url_for("dashboard"))
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        first_name = request.form.get("first_name", "").strip()
+        second_name = request.form.get("second_name", "").strip()
         password = request.form.get("password", "")
         confirm = request.form.get("confirm_password", "")
-        if not username or len(username) > 64 or len(password) < 10:
-            flash("Enter a username (up to 64 characters) and a password with at least 10 characters.", "error")
+        valid_email = len(email) <= 254 and bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email))
+        if not valid_email or not first_name or not second_name or len(first_name) > 100 or len(second_name) > 100 or len(password) < 10:
+            flash("Enter a valid email, both names, and a password with at least 10 characters.", "error")
         elif password != confirm:
             flash("The passwords do not match.", "error")
         else:
             try:
                 with connect() as db:
-                    db.execute("INSERT INTO users(username,password_hash,created_at) VALUES(?,?,?)", (username, generate_password_hash(password), datetime.now().astimezone().isoformat(timespec="seconds")))
-                flash("Account created. You can now sign in.", "success")
+                    db.execute("INSERT INTO users(username,email,first_name,second_name,password_hash,created_at) VALUES(?,?,?,?,?,?)", (email, email, first_name, second_name, generate_password_hash(password), datetime.now().astimezone().isoformat(timespec="seconds")))
+                flash("Account created. You can now sign in with your email.", "success")
                 return redirect(url_for("login"))
             except Exception as exc:
-                # Keep database details out of the page; duplicate usernames are the expected failure.
                 if "UNIQUE constraint failed" in str(exc):
-                    flash("That username is already in use.", "error")
+                    flash("An account with that email already exists.", "error")
                 else:
                     raise
     return render_template("signup.html")
@@ -75,17 +79,39 @@ def login():
     if "user_id" in session:
         return redirect(url_for("dashboard"))
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
+        email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
         with connect() as db:
-            user = db.execute("SELECT id,username,password_hash FROM users WHERE username=?", (username,)).fetchone()
+            # The username condition keeps accounts made by older versions usable.
+            user = db.execute("SELECT id,username,email,password_hash FROM users WHERE email=? OR (email IS NULL AND username=?)", (email, email)).fetchone()
         if user and check_password_hash(user["password_hash"], password):
             session.clear()
             session["user_id"] = user["id"]
-            session["username"] = user["username"]
+            session["username"] = user["email"] or user["username"]
             return redirect(url_for("dashboard"))
-        flash("Username or password is incorrect.", "error")
+        flash("Email or password is incorrect.", "error")
     return render_template("login.html")
+
+
+@app.route("/profile", methods=["GET", "POST"])
+def profile():
+    user_id = session.get("user_id")
+    if request.method == "POST":
+        first_name = request.form.get("first_name", "").strip()
+        second_name = request.form.get("second_name", "").strip()
+        if not first_name or not second_name or len(first_name) > 100 or len(second_name) > 100:
+            flash("Enter both names, up to 100 characters each.", "error")
+        else:
+            with connect() as db:
+                db.execute("UPDATE users SET first_name=?,second_name=? WHERE id=?", (first_name, second_name, user_id))
+            flash("Profile changes saved.", "success")
+            return redirect(url_for("profile"))
+    with connect() as db:
+        user = db.execute("SELECT email,first_name,second_name FROM users WHERE id=?", (user_id,)).fetchone()
+    if not user:
+        session.clear()
+        return redirect(url_for("login"))
+    return render_template("profile.html", user=user)
 
 
 @app.post("/logout")
