@@ -15,3 +15,53 @@ document.addEventListener('click', (event) => {
   button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   button.title = show ? 'Hide password' : 'Show password';
 });
+
+
+document.addEventListener('submit', async (event) => {
+  const form = event.target.closest('[data-local-hash-check]');
+  if (!form) return;
+  event.preventDefault();
+
+  const status = form.querySelector('[data-hash-status]');
+  const result = document.querySelector('[data-hash-result]');
+  const file = form.querySelector('input[type=file]').files[0];
+  const expected = form.querySelector('[name=expected_hash]').value.trim().toLowerCase();
+  if (!file) return;
+  if (expected && !/^[a-f0-9]{64}$/.test(expected)) {
+    status.textContent = 'The expected SHA-256 must contain exactly 64 hexadecimal characters.';
+    return;
+  }
+  if (!window.crypto?.subtle) {
+    status.textContent = 'Secure browser hashing is unavailable. Open Integrix over HTTPS or use the local app.';
+    return;
+  }
+  if (file.size > 100 * 1024 * 1024) {
+    status.textContent = 'This browser check supports files up to 100 MB. Use the local app for larger files.';
+    return;
+  }
+
+  status.textContent = 'Calculating SHA-256 in your browser…';
+  form.querySelector('button[type=submit]').disabled = true;
+  try {
+    const bytes = await file.arrayBuffer();
+    const hashBuffer = await window.crypto.subtle.digest('SHA-256', bytes);
+    const digest = Array.from(new Uint8Array(hashBuffer), byte => byte.toString(16).padStart(2, '0')).join('');
+    const comparison = expected ? (digest === expected ? 'MATCH' : 'MISMATCH') : '';
+    result.hidden = false;
+    result.querySelector('[data-hash-filename]').textContent = file.name;
+    result.querySelector('[data-hash-size]').textContent = file.size.toLocaleString();
+    result.querySelector('[data-hash-digest]').textContent = digest;
+    const badge = result.querySelector('[data-hash-comparison]');
+    badge.hidden = !comparison;
+    badge.textContent = comparison;
+    badge.classList.toggle('modified', comparison === 'MISMATCH');
+    const expectedRow = result.querySelector('[data-hash-expected]');
+    expectedRow.hidden = !expected;
+    if (expected) expectedRow.querySelector('.hash').textContent = expected;
+    status.textContent = 'Checked in your browser. The file contents were not uploaded.';
+  } catch (error) {
+    status.textContent = 'Could not calculate this file’s SHA-256. Try another file.';
+  } finally {
+    form.querySelector('button[type=submit]').disabled = false;
+  }
+});
