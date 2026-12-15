@@ -150,6 +150,3 @@ footer{background:transparent;color:#71695f;border-color:#e8e1d5}
 body::before{content:"";position:fixed;z-index:19;inset:0 0 auto;height:var(--sticky-offset);background:var(--bg);pointer-events:none}
 @media(max-width:850px){:root{--sticky-offset:8px}}
 @media(max-width:600px){:root{--sticky-offset:6px}}
-
-/* Keep the rounded shell corners without straight duplicate side rails. */
-.main{border-left-color:transparent;border-right-color:transparent}
