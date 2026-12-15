@@ -7,3 +7,5 @@ generated_reports/*
 database/*.db
 database/*.db-shm
 database/*.db-wal
+.vercel
+.env*

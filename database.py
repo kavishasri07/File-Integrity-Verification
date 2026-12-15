@@ -1,15 +1,97 @@
+import os
 import sqlite3
 from contextlib import contextmanager
+from pathlib import Path
 
 from config import DATABASE_DIR, DATABASE_PATH
+
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+
+
+class CompatRow:
+    """Small row wrapper supporting both SQLite's name and index access."""
+    def __init__(self, values, columns):
+        self._values = tuple(values)
+        self._columns = tuple(columns)
+
+    def __getitem__(self, key):
+        if isinstance(key, str):
+            key = self._columns.index(key)
+        return self._values[key]
+
+    def __iter__(self):
+        return iter(self._values)
+
+    def __len__(self):
+        return len(self._values)
+
+
+class PgCursor:
+    def __init__(self, cursor):
+        self._cursor = cursor
+        self.lastrowid = None
+
+    def fetchone(self):
+        row = self._cursor.fetchone()
+        if row is None:
+            return None
+        return CompatRow(row, [d.name for d in self._cursor.description])
+
+    def fetchall(self):
+        columns = [d.name for d in self._cursor.description]
+        return [CompatRow(row, columns) for row in self._cursor.fetchall()]
+
+    @property
+    def rowcount(self):
+        return self._cursor.rowcount
+
+
+class PgConnection:
+    def __init__(self, raw):
+        self.raw = raw
+
+    def execute(self, sql, params=()):
+        sql = sql.strip()
+        if sql.upper().startswith("INSERT OR IGNORE INTO"):
+            sql = sql.replace("INSERT OR IGNORE INTO", "INSERT INTO", 1) + " ON CONFLICT DO NOTHING"
+        sql = sql.replace("?", "%s")
+        cursor = self.raw.execute(sql, params)
+        return PgCursor(cursor)
+
+    def executescript(self, script):
+        # The schema only contains semicolon-terminated statements, not procedural blocks.
+        for statement in script.split(";"):
+            if statement.strip():
+                statement = statement.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+                self.raw.execute(statement)
+
+    def commit(self):
+        self.raw.commit()
+
+    def rollback(self):
+        self.raw.rollback()
+
+    def close(self):
+        self.raw.close()
 
 
 @contextmanager
 def connect():
-    DATABASE_DIR.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(DATABASE_PATH)
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA foreign_keys = ON")
+    if DATABASE_URL:
+        import psycopg
+
+        def row_factory(cursor):
+            columns = [d.name for d in cursor.description]
+            return lambda values: CompatRow(values, columns)
+
+        raw = psycopg.connect(DATABASE_URL, row_factory=row_factory)
+        db = PgConnection(raw)
+    else:
+        DATABASE_DIR.mkdir(parents=True, exist_ok=True)
+        raw = sqlite3.connect(DATABASE_PATH)
+        raw.row_factory = sqlite3.Row
+        raw.execute("PRAGMA foreign_keys = ON")
+        db = raw
     try:
         yield db
         db.commit()
@@ -62,9 +144,11 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_results_session ON verification_results(session_id);
         CREATE INDEX IF NOT EXISTS idx_baseline_files_baseline ON baseline_files(baseline_id);
         """)
-        # Add account profile fields without removing accounts from earlier releases.
-        user_columns = {row[1] for row in db.execute("PRAGMA table_info(users)")}
+        if DATABASE_URL:
+            columns = {r[0] for r in db.execute("SELECT column_name FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='users'").fetchall()}
+        else:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(users)").fetchall()}
         for column in ("email", "first_name", "second_name"):
-            if column not in user_columns:
+            if column not in columns:
                 db.execute(f"ALTER TABLE users ADD COLUMN {column} TEXT")
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL")

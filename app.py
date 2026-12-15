@@ -6,7 +6,7 @@ import re
 from flask import Flask, Response, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from config import SECRET_KEY
+from config import CHUNK_SIZE, IS_VERCEL, SECRET_KEY
 from database import connect, init_db
 from file_monitor import validate_target
 from integrity_checker import create_baseline, verify
@@ -267,6 +267,33 @@ def download_report(session_id, fmt):
     except ValueError as exc:
         return str(exc), 404
     return Response(body, mimetype=mime, headers={"Content-Disposition":f"attachment; filename=integrity-session-{session_id}.{fmt}"})
+
+
+@app.route("/quick-check", methods=["GET", "POST"])
+def quick_check():
+    result = None
+    error = None
+    disabled = IS_VERCEL
+    if request.method == "POST":
+        if disabled:
+            error = "Uploads are disabled on the hosted site until file-content transfer to Vercel is explicitly approved. Run Integrix locally for this check."
+        else:
+            upload = request.files.get("file")
+            expected = request.form.get("expected_hash", "").strip().lower()
+            if not upload or not upload.filename:
+                error = "Choose a file to check."
+            elif expected and not re.fullmatch(r"[0-9a-f]{64}", expected):
+                error = "The expected SHA-256 must contain exactly 64 hexadecimal characters."
+            else:
+                digest = __import__("hashlib").sha256()
+                size = 0
+                while chunk := upload.stream.read(CHUNK_SIZE):
+                    digest.update(chunk)
+                    size += len(chunk)
+                actual = digest.hexdigest()
+                comparison = ("MATCH" if actual == expected else "MISMATCH") if expected else None
+                result = {"filename": upload.filename, "size": size, "sha256": actual, "expected": expected, "comparison": comparison}
+    return render_template("quick_check.html", result=result, error=error, disabled=disabled)
 
 
 @app.get("/about")
