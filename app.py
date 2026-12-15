@@ -9,14 +9,14 @@ from flask_wtf.csrf import CSRFProtect
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from config import CHUNK_SIZE, IS_VERCEL, MAX_UPLOAD_BYTES, SECRET_KEY, SESSION_LIFETIME
+from config import IS_VERCEL, MAX_UPLOAD_BYTES, SECRET_KEY, SESSION_LIFETIME
 from database import connect, init_db
 from file_monitor import validate_target
 from integrity_checker import create_baseline, verify
+from hashing import sha256_stream
 from report_generator import csv_report, text_report
 
 PUBLIC_ENDPOINTS = {"welcome", "login", "setup", "signup", "static"}
-OWNER_TABLES = ("baselines", "monitored_files", "baseline_files", "verification_sessions", "verification_results", "change_documentation")
 LOGIN_WINDOW_SECONDS = 15 * 60
 LOGIN_MAX_ATTEMPTS = 5
 SIGNUP_WINDOW_SECONDS = 60 * 60
@@ -205,7 +205,7 @@ def logout():
     return redirect(url_for("login"))
 
 
-def latest_session(user_id):
+def _latest_session(user_id):
     with connect() as db:
         return db.execute("SELECT * FROM verification_sessions WHERE user_id=? ORDER BY id DESC LIMIT 1", (user_id,)).fetchone()
 
@@ -295,7 +295,7 @@ def verify_page():
             flash(str(exc), "error")
     sid = request.args.get("session", type=int)
     if sid is None:
-        current = latest_session(user_id)
+        current = _latest_session(user_id)
         sid = current["id"] if current else None
     with connect() as db:
         record = db.execute("SELECT * FROM verification_sessions WHERE id=? AND user_id=?", (sid, user_id)).fetchone() if sid else None
@@ -383,12 +383,7 @@ def quick_check():
             elif expected and not re.fullmatch(r"[0-9a-f]{64}", expected):
                 error = "The expected SHA-256 must contain exactly 64 hexadecimal characters."
             else:
-                digest = hashlib.sha256()
-                size = 0
-                while chunk := upload.stream.read(CHUNK_SIZE):
-                    digest.update(chunk)
-                    size += len(chunk)
-                actual = digest.hexdigest()
+                actual, size = sha256_stream(upload.stream)
                 comparison = ("MATCH" if actual == expected else "MISMATCH") if expected else None
                 result = {"filename": upload.filename, "size": size, "sha256": actual, "expected": expected, "comparison": comparison}
     return render_template("quick_check.html", result=result, error=error, disabled=disabled)

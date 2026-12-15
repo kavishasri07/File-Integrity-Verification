@@ -138,3 +138,6 @@ footer{background:transparent;color:#71695f;border-color:#e8e1d5}
 @media(max-width:600px){.sidebar{border-radius:18px 18px 0 0}.main{margin-top:0;border-radius:0 0 18px 18px}}
 
 .upload-panel{max-width:760px}.upload-panel input[type=file]{padding:10px}.result-hash{max-width:none;font-size:12px}.quick-check-card{margin-top:16px}
+
+/* Keyboard access and reduced-motion support */
+.skip-link{position:fixed;left:14px;top:10px;z-index:1000;padding:10px 14px;border-radius:10px;background:#fff;color:#15201e;transform:translateY(-160%)}.skip-link:focus{transform:translateY(0)}:focus-visible{outline:3px solid #326f67!important;outline-offset:3px}button:disabled{cursor:wait;opacity:.7}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}

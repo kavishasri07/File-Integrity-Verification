@@ -13,6 +13,7 @@ document.addEventListener('click', (event) => {
   input.type = show ? 'text' : 'password';
   field.classList.toggle('is-visible', show);
   button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  button.setAttribute('aria-pressed', String(show));
   button.title = show ? 'Hide password' : 'Show password';
 });
 

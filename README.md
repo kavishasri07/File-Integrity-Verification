@@ -69,6 +69,15 @@ Possible verification results include `INTACT`, `MODIFIED`, `DELETED`, and `NEW`
 - `report_generator.py`: CSV and TXT exports
 - `templates/`, `static/`: Jinja pages, styles, and browser-side interactions
 
+## Development checks
+
+Run the local test suite from the project root:
+
+```powershell
+python -m unittest -v test_system
+```
+
+The tests use a temporary SQLite database and temporary files. Symlink checks are skipped on Windows accounts that cannot create symbolic links.
 ## Security
 
 - Passwords are stored as one-way hashes. New hosted accounts require a password of at least 12 characters.
