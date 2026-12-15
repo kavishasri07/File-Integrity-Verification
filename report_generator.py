@@ -3,7 +3,7 @@ import io
 
 from database import connect
 
-PROJECT_NAME = "File Integrity Verification System"
+PROJECT_NAME = "Integrix"
 
 
 def report_rows(session_id: int):

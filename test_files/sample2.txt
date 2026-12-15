@@ -1,2 +1,2 @@
-File Integrity Verification System sample file 2.
+Integrix sample file 2.
 Modify this file during the lab to demonstrate a content change.

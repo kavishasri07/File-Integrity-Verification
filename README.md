@@ -1,4 +1,4 @@
-# File Integrity Verification System
+# Integrix
 
 A local Flask application for a cybersecurity lab practical. It records SHA-256 file hashes in SQLite, creates preserved baselines, compares later file contents, documents expected or unexpected changes, retains verification history, and exports CSV/TXT reports. It runs on Windows 10/11 and uses no cloud services.
 
